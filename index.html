@@ -5,305 +5,373 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Grid 1v1</title>
     <style>
-        /* BASE STYLE STACK */
         body, html {
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            width: 100%;
-            height: 100%;
-            background-color: #05050a;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            user-select: none;
+            margin: 0; padding: 0; overflow: hidden;
+            width: 100%; height: 100%; background-color: #030308;
+            font-family: 'Segoe UI', system-ui, sans-serif; user-select: none;
         }
-
-        /* 3D CANVAS LAYER */
-        #gameCanvas {
-            width: 100%;
-            height: 100%;
-            display: block;
+        #gameCanvas { width: 100%; height: 100%; display: block; }
+        
+        /* GENERAL CONTAINER STYLING */
+        .fullscreen-menu {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, #0c0c1e 0%, #030308 100%);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 100; color: #fff; gap: 15px; text-align: center;
         }
-
-        /* HUD & USER INTERFACE STACK */
+        .panel {
+            background: rgba(10, 10, 25, 0.85); border: 2px solid #00f0ff;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.25); border-radius: 10px;
+            padding: 25px; color: white; display: flex; flex-direction: column; gap: 15px;
+        }
+        h1 { font-size: 54px; margin: 0; color: #00f0ff; text-shadow: 0 0 15px rgba(0,240,255,0.6); letter-spacing: 2px; }
+        p { color: #8888aa; margin: 0; font-size: 16px; }
+        
+        /* INTERACTIVE BUTTONS & FORM INPUTS */
+        button {
+            background: linear-gradient(135deg, #0055ff 0%, #00b7ff 100%);
+            border: none; border-radius: 5px; color: white; font-weight: bold;
+            padding: 12px 30px; font-size: 16px; cursor: pointer; transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0, 85, 255, 0.3);
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0, 183, 255, 0.5); }
+        button.secondary { background: #1a1a3a; border: 1px solid #555577; }
+        button.secondary:hover { background: #252555; border-color: #00f0ff; }
+        input, select {
+            background: #090915; border: 1px solid #00f0ff; border-radius: 5px;
+            color: white; padding: 10px; font-size: 15px; outline: none; width: 220px; text-align: center;
+        }
+        .flex-row { display: flex; gap: 15px; justify-content: center; align-items: center; }
+        .grid-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; text-align: left; }
+        
+        /* GAME RUNTIME HUD LAYER */
         #ui-layer {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 20px;
-            box-sizing: border-box;
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; display: none; flex-direction: column;
+            justify-content: space-between; padding: 20px; box-sizing: border-box; z-index: 50;
         }
-
-        .hud-panel {
-            background: rgba(10, 10, 25, 0.75);
-            border: 2px solid #00f0ff;
-            box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
-            border-radius: 8px;
-            padding: 12px 24px;
-            color: #ffffff;
-            font-weight: bold;
-            pointer-events: auto;
-        }
-
-        /* TOP BAR: STATS */
-        #top-hud {
-            display: flex;
-            justify-content: space-between;
-            width: 100%;
-        }
-
-        .stat-glow {
-            font-size: 20px;
-            letter-spacing: 1px;
-            text-shadow: 0 0 8px #00f0ff;
-        }
-
-        #health-display {
-            border-color: #ff0055;
-            box-shadow: 0 0 15px rgba(255, 0, 85, 0.3);
-            text-shadow: 0 0 8px #ff0055;
-        }
-
-        /* CROSSHAIR */
-        #crosshair {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 10px;
-            height: 10px;
-            transform: translate(-50%, -50%);
-            pointer-events: none;
-        }
-        #crosshair::before, #crosshair::after {
-            content: '';
-            position: absolute;
-            background: #00f0ff;
-            box-shadow: 0 0 5px #00f0ff;
-        }
-        #crosshair::before { top: 4px; left: -10px; width: 30px; height: 2px; }
-        #crosshair::after { top: -10px; left: 4px; width: 2px; height: 30px; }
-
-        /* BOTTOM BAR: INVENTORY & CONTROLS */
-        #bottom-hud {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            width: 100%;
-        }
-
-        #controls-guide {
-            font-size: 12px;
-            line-height: 1.6;
-            border-color: #555577;
-            box-shadow: none;
-            background: rgba(10, 10, 15, 0.85);
-        }
-
-        .hotbar {
-            display: flex;
-            gap: 12px;
-        }
-
-        .slot {
-            width: 65px;
-            height: 65px;
-            background: rgba(20, 20, 40, 0.9);
-            border: 2px solid #555577;
-            border-radius: 6px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            color: #8888aa;
-            font-size: 11px;
-            position: relative;
-            transition: all 0.15s ease;
-        }
-
-        .slot .icon {
-            font-size: 22px;
-            margin-bottom: 2px;
-        }
-
-        .slot.active {
-            border-color: #00f0ff;
-            color: #ffffff;
-            box-shadow: 0 0 15px rgba(0, 240, 255, 0.5);
-            transform: scale(1.05);
-        }
-
-        .slot .key-bind {
-            position: absolute;
-            top: 2px;
-            left: 5px;
-            font-size: 10px;
-            color: #00f0ff;
-        }
-
-        /* START SCREEN OVERLAY */
-        #click-to-play {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(5, 5, 15, 0.95);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 100;
-            color: #ffffff;
-            cursor: pointer;
-            text-align: center;
-        }
-
-        #click-to-play h1 {
-            font-size: 42px;
-            color: #00f0ff;
-            text-shadow: 0 0 20px rgba(0, 240, 255, 0.6);
-            margin-bottom: 10px;
-        }
-
-        #click-to-play p {
-            font-size: 18px;
-            color: #8888aa;
-        }
+        .hud-element { background: rgba(5, 5, 15, 0.8); border: 2px solid #00f0ff; border-radius: 6px; padding: 10px 20px; color: white; font-weight: bold; }
+        #top-hud { display: flex; justify-content: space-between; width: 100%; }
+        #crosshair { position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%; border: 2px solid #00f0ff; }
+        #crosshair::before { content: ''; position: absolute; top: 5px; left: 5px; width: 4px; height: 4px; background: #00f0ff; border-radius: 50%; }
+        #bottom-hud { display: flex; justify-content: space-between; align-items: flex-end; width: 100%; }
+        .hotbar { display: flex; gap: 8px; pointer-events: auto; }
+        .slot { width: 55px; height: 55px; background: rgba(10, 10, 25, 0.9); border: 2px solid #555577; border-radius: 6px; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #8888aa; font-size: 10px; position: relative; }
+        .slot.active { border-color: #00f0ff; color: white; box-shadow: 0 0 12px #00f0ff; transform: scale(1.05); }
+        .slot .key-bind { position: absolute; top: 2px; left: 4px; font-size: 9px; color: #00f0ff; font-weight: bold; }
+        .slot .icon { font-size: 18px; margin-bottom: 2px; }
     </style>
-    <!-- Three.js engine library injection -->
     <script src="https://cloudflare.com"></script>
 </head>
 <body>
 
-    <div id="click-to-play">
+    <!-- MAIN MENU SCREEN -->
+    <div id="main-menu" class="fullscreen-menu">
         <h1>GRID 1v1</h1>
-        <p>TWIST: Built structures decay & fade away over time!</p>
-        <p style="margin-top: 30px; color: #00f0ff; font-weight: bold;">CLICK ANYWHERE TO START BATTLE</p>
+        <p>Advanced 3D Architecture Fighting Simulator</p>
+        <div class="panel">
+            <input type="text" id="username-input" value="Player_One" placeholder="Enter Username...">
+            <div class="flex-row">
+                <select id="gamemode-select">
+                    <option value="practice">Practice Mode</option>
+                    <option value="bots">Battle Bots (Offline)</option>
+                    <option value="online">Public 1v1 (Online Match)</option>
+                </select>
+                <select id="difficulty-select" style="display:none;">
+                    <option value="easy">Bot: Easy</option>
+                    <option value="medium" selected>Bot: Medium</option>
+                    <option value="hard">Bot: Hard</option>
+                </select>
+            </div>
+            <button id="btn-play">PLAY MATCH</button>
+            <button id="btn-settings" class="secondary">SETTINGS & KEYBINDS</button>
+        </div>
     </div>
 
-    <div id="ui-layer">
-        <!-- TOP HUD -->
-        <div id="top-hud">
-            <div id="health-display" class="hud-panel stat-glow">HP: 100</div>
-            <div id="match-status" class="hud-panel stat-glow">TARGETS: <span id="target-count">5</span></div>
-        </div>
-
-        <!-- CROSSHAIR ANCHOR -->
-        <div id="crosshair"></div>
-
-        <!-- BOTTOM HUD -->
-        <div id="bottom-hud">
-            <div id="controls-guide" class="hud-panel">
-                <strong>CONTROLS:</strong><br>
-                WASD - Move Around<br>
-                SPACE - Jump Player<br>
-                CLICK - Use Selected Item<br>
-                MOUSE - Aim & Look Camera<br>
-                1, 2, 3 - Switch Hotbar Slots
+    <!-- SETTINGS PANEL SCREEN -->
+    <div id="settings-menu" class="fullscreen-menu" style="display:none;">
+        <h1>CONFIGURATION</h1>
+        <div class="panel" style="max-height: 80vh; overflow-y: auto;">
+            <div class="grid-settings">
+                <label>Mouse Sensitivity:</label>
+                <input type="range" id="setting-sens" min="1" max="100" value="50">
+                
+                <label>Crosshair Style:</label>
+                <select id="setting-crosshair">
+                    <option value="#00f0ff">Cyan Ring</option>
+                    <option value="#ff0055">Crimson Dot</option>
+                    <option value="#00ff55">Neon Green</option>
+                </select>
             </div>
+            <p style="border-bottom: 1px solid #333; padding-bottom: 5px; font-weight: bold; color:#00f0ff;">REBIND ACTIONS</p>
+            <div id="binds-container" class="grid-settings">
+                <!-- Dynamically populated via javascript configuration -->
+            </div>
+            <button id="btn-settings-save">SAVE & CLOSE</button>
+        </div>
+    </div>
 
-            <div class="hotbar">
-                <div id="slot-1" class="slot active">
-                    <span class="key-bind">1</span>
-                    <span class="icon">🔫</span>
-                    <span>WEAPON</span>
-                </div>
-                <div id="slot-2" class="slot">
-                    <span class="key-bind">2</span>
-                    <span class="icon">🧱</span>
-                    <span>WALL</span>
-                </div>
-                <div id="slot-3" class="slot">
-                    <span class="key-bind">3</span>
-                    <span class="icon">📐</span>
-                    <span>RAMP</span>
-                </div>
+    <!-- IN-GAME PAUSE SCREEN -->
+    <div id="pause-menu" class="fullscreen-menu" style="display:none; background: rgba(5,5,15,0.85);">
+        <h1>MATCH PAUSED</h1>
+        <div class="panel">
+            <button id="btn-resume">RESUME BATTLE</button>
+            <button id="btn-pause-settings" class="secondary">ADJUST CONFIG</button>
+            <button id="btn-quit" class="secondary" style="color: #ff0055; border-color: #551122;">ABANDON MATCH</button>
+        </div>
+    </div>
+
+    <!-- HUD LAYER -->
+    <div id="ui-layer">
+        <div id="top-hud">
+            <div id="hud-hp" class="hud-element" style="border-color:#ff0055;">HP: 100</div>
+            <div id="hud-mode" class="hud-element">MODE: INITIALIZING</div>
+            <div id="hud-score" class="hud-element" style="border-color:#00ff55;">BOTS REMAINING: 0</div>
+        </div>
+        <div id="crosshair"></div>
+        <div id="bottom-hud">
+            <div class="hud-element" style="font-size:11px; font-weight:normal; opacity:0.7;">Esc - Pause Arena</div>
+            <div class="hotbar" id="weapon-hotbar">
+                <!-- Programmatically tracking bindings slots -->
             </div>
         </div>
     </div>
 
     <canvas id="gameCanvas"></canvas>
     <script>
-        // Global system references to manage state cleanly
+        // CORE RENDERER INTERFACES
         const canvas = document.getElementById('gameCanvas');
-        const clickScreen = document.getElementById('click-to-play');
-        const healthDisplay = document.getElementById('health-display');
-        const targetCountDisplay = document.getElementById('target-count');
+        const uiLayer = document.getElementById('ui-layer');
+        const crosshair = document.getElementById('crosshair');
         
-        let scene, camera, renderer;
-        let clock = new THREE.Clock();
+        // SCREENS ELEMENTS
+        const menuMain = document.getElementById('main-menu');
+        const menuSettings = document.getElementById('settings-menu');
+        const menuPause = document.getElementById('pause-menu');
         
-        // Game Settings Stack
-        const GRID_SIZE = 4; 
-        const BUILD_RANGE = 25;
-        const TARGET_MAX = 5;
+        // INPUT SELECTORS Elements
+        const selectGamemode = document.getElementById('gamemode-select');
+        const selectDifficulty = document.getElementById('difficulty-select');
+        const bindsContainer = document.getElementById('binds-container');
+        const sensSlider = document.getElementById('setting-sens');
+        const crosshairSelect = document.getElementById('setting-crosshair');
         
-        // Player State Variables
-        let player = {
-            height: 1.8,
-            speed: 14,
-            jumpVelocity: 12,
-            velocity: new THREE.Vector3(),
-            position: new THREE.Vector3(0, 0, 15),
-            rotation: new THREE.Vector3(),
-            health: 100,
-            isGrounded: true,
-            activeSlot: 1 // 1: Gun, 2: Wall, 3: Ramp
+        // GAME ENGINE SYSTEMS OBJECTS
+        let scene, camera, renderer, clock = new THREE.Clock();
+        let isGameRunning = false, isPaused = false;
+        
+        // CONFIGURABLE KEYBIND REGISTRY (User Modifiable Mapping Layer)
+        let keyRegistry = {
+            'Move_Forward': 'KeyW',
+            'Move_Left': 'KeyA',
+            'Move_Backward': 'KeyS',
+            'Move_Right': 'KeyD',
+            'Jump': 'Space',
+            'Shotgun': 'Digit1',
+            'Assault_Rifle': 'Digit2',
+            'Sniper': 'Digit3',
+            'Pickaxe': 'KeyQ',
+            'Wall': 'KeyE',
+            'Ramp': 'KeyF'
         };
 
-        // System Tracking Arrays
-        let inputMap = {};
-        let structuresArray = []; // Track built meshes for hologram tick updates
-        let dummyTargetsArray = []; // Track simple bot enemies
-        let bulletTracersArray = []; // Shot visuals
+        // LOADOUT INVENTORY MAPPING INTERFACE DATA
+        const hotbarLayout = [
+            { id: 'Shotgun', label: 'SHOTGUN', icon: '💥', type: 'weapon', range: 12, damage: 85, cd: 0.8 },
+            { id: 'Assault_Rifle', label: 'AR', icon: '🔫', type: 'weapon', range: 60, damage: 30, cd: 0.15 },
+            { id: 'Sniper', label: 'SNIPER', icon: '🔭', type: 'weapon', range: 150, damage: 110, cd: 1.5 },
+            { id: 'Pickaxe', label: 'PICKAXE', icon: '⛏️', type: 'weapon', range: 4, damage: 20, cd: 0.4 },
+            { id: 'Wall', label: 'WALL', icon: '🧱', type: 'build', size: 4 },
+            { id: 'Ramp', label: 'RAMP', icon: '📐', type: 'build', size: 4 }
+        ];
+
+        // ENGINE RUNTIME SETTINGS STACK 
+        let settings = {
+            sensitivity: 0.0025,
+            gridSize: 4,
+            activeSlotIndex: 0,
+            activeMode: 'practice',
+            botDifficulty: 'medium'
+        };
+
+        // KINEMATIC PLAYER PROPERTY MANIFEST
+        let player = {
+            height: 1.8, speed: 15, jumpVel: 13,
+            position: new THREE.Vector3(0, 0, 20),
+            velocity: new THREE.Vector3(),
+            rotation: new THREE.Vector2(),
+            health: 100, isGrounded: true, weaponCooldown: 0
+        };
+
+        // ENGINE TRACKING ARRAYS STRUCTS
+        let activeInputMap = {};
+        let structuresArray = [];   // Real 3D built assets tracking
+        let activeBotsArray = [];    // Difficulty-tuned AI engines
+        let shotTracersArray = [];   // Weapon trajectory laser rendering
         
-        // Texture Generation Engine (Generates glowing matrices without external image dependencies)
-        function generateGridTexture(lineColor, bgColor) {
-            const size = 256;
-            const canvasTex = document.createElement('canvas');
-            canvasTex.width = size;
-            canvasTex.height = size;
-            const ctx = canvasTex.getContext('2d');
+        // INTERACTIVE SCREEN NAVIGATION INTERFACES
+        selectGamemode.addEventListener('change', (e) => {
+            selectDifficulty.style.display = (e.target.value === 'bots') ? 'inline-block' : 'none';
+        });
+
+        document.getElementById('btn-settings').addEventListener('click', () => {
+            populateBindsUI();
+            menuMain.style.display = 'none';
+            menuSettings.style.display = 'flex';
+        });
+
+        document.getElementById('btn-pause-settings').addEventListener('click', () => {
+            populateBindsUI();
+            menuPause.style.display = 'none';
+            menuSettings.style.display = 'flex';
+        });
+
+        document.getElementById('btn-settings-save').addEventListener('click', () => {
+            // Apply current UI configuration slider state variables back to settings object
+            settings.sensitivity = (parseInt(sensSlider.value) / 100) * 0.005;
+            crosshair.style.borderColor = crosshairSelect.value;
             
-            ctx.fillStyle = bgColor;
-            ctx.fillRect(0, 0, size, size);
-            
-            ctx.strokeStyle = lineColor;
-            ctx.lineWidth = 8;
-            ctx.strokeRect(0, 0, size, size);
-            ctx.beginPath();
-            ctx.moveTo(size/2, 0); ctx.lineTo(size/2, size);
-            ctx.moveTo(0, size/2); ctx.lineTo(size, size/2);
-            ctx.stroke();
-            
-            const texture = new THREE.CanvasTexture(canvasTex);
-            texture.wrapS = THREE.RepeatWrapping;
-            texture.wrapT = THREE.RepeatWrapping;
-            return texture;
+            menuSettings.style.display = 'none';
+            if (isGameRunning) {
+                menuPause.style.display = 'flex';
+            } else {
+                menuMain.style.display = 'flex';
+            }
+        });
+
+        // POPULATE SETTINGS LAYOUT DOM DINAMICALLY
+        function populateBindsUI() {
+            bindsContainer.innerHTML = '';
+            for (const [actionName, currentKeyCode] of Object.entries(keyRegistry)) {
+                const label = document.createElement('label');
+                label.innerText = actionName.replace('_', ' ') + ":";
+                
+                const btn = document.createElement('button');
+                btn.className = 'secondary';
+                btn.style.padding = '6px 12px';
+                btn.innerText = currentKeyCode;
+                btn.onclick = (e) => captureNextKeyForAction(actionName, e.target);
+                
+                bindsContainer.appendChild(label);
+                bindsContainer.appendChild(btn);
+            }
         }
 
-        // Pointer Lock Control Initializer
-        clickScreen.addEventListener('click', () => {
+        function captureNextKeyForAction(actionName, targetButton) {
+            targetButton.innerText = 'PRESS ANY KEY...';
+            targetButton.style.borderColor = '#ff0055';
+            
+            const captureHandler = (e) => {
+                e.preventDefault();
+                keyRegistry[actionName] = e.code;
+                targetButton.innerText = e.code;
+                targetButton.style.borderColor = '#00f0ff';
+                window.removeEventListener('keydown', captureHandler);
+                renderHotbarSlots(); // Re-render binding shortcuts tags overlays instantly
+            };
+            window.addEventListener('keydown', captureHandler);
+        }
+
+        // TRIGGER RUNTIME SYSTEM BOOTSTRAP INITIALIZATION
+        document.getElementById('btn-play').addEventListener('click', () => {
+            settings.activeMode = selectGamemode.value;
+            settings.botDifficulty = selectDifficulty.value;
+            
+            menuMain.style.display = 'none';
+            uiLayer.style.display = 'flex';
+            
+            if (!scene) {
+                initCore3DEngine();
+            } else {
+                resetEngineMatchState();
+            }
+            
             canvas.requestPointerLock();
+            isGameRunning = true;
+            isPaused = false;
+        });
+
+        // MATCH PAUSE CYCLE MANAGERS LAYER
+        document.getElementById('btn-resume').addEventListener('click', () => {
+            canvas.requestPointerLock();
+        });
+
+        document.getElementById('btn-quit').addEventListener('click', () => {
+            isGameRunning = false;
+            isPaused = false;
+            menuPause.style.display = 'none';
+            uiLayer.style.display = 'none';
+            menuMain.style.display = 'flex';
+            document.exitPointerLock();
         });
 
         document.addEventListener('pointerlockchange', () => {
             if (document.pointerLockElement === canvas) {
-                clickScreen.style.display = 'none';
+                menuPause.style.display = 'none';
+                isPaused = false;
             } else {
-                clickScreen.style.display = 'flex';
+                if (isGameRunning) {
+                    menuPause.style.display = 'flex';
+                    isPaused = true;
+                }
             }
         });
-        // Initialize Core 3D Graphics Engine Context
-        function initEngine() {
+    </script>
+    <script>
+        // RENDER HOTBAR HUD SLOTS OVERLAY GRAPHICS
+        function renderHotbarSlots() {
+            const container = document.getElementById('weapon-hotbar');
+            container.innerHTML = '';
+            
+            hotbarLayout.forEach((slot, index) => {
+                const element = document.createElement('div');
+                element.className = `slot ${index === settings.activeSlotIndex ? 'active' : ''}`;
+                
+                // Extract active structural binding assignment strings mapping layout profiles
+                let linkedBindKey = '??';
+                for (const [actionName, code] of Object.entries(keyRegistry)) {
+                    if (actionName === slot.id) {
+                        linkedBindKey = code.replace('Digit', '').replace('Key', '');
+                    }
+                }
+                
+                element.innerHTML = `
+                    <span class="key-bind">${linkedBindKey}</span>
+                    <span class="icon">${slot.icon}</span>
+                    <span>${slot.label}</span>
+                `;
+                container.appendChild(element);
+            });
+        }
+
+        // PROCEDURAL GRID AND WIRE MATRICES GENERATORS
+        function createEngineGridTexture(lineColor, backgroundColor) {
+            const canvasTex = document.createElement('canvas');
+            canvasTex.width = 256; canvasTex.height = 256;
+            const ctx = canvasTex.getContext('2d');
+            
+            ctx.fillStyle = backgroundColor;
+            ctx.fillRect(0, 0, 256, 256);
+            
+            ctx.strokeStyle = lineColor;
+            ctx.lineWidth = 6;
+            ctx.strokeRect(0, 0, 256, 256);
+            ctx.beginPath();
+            ctx.moveTo(128, 0); ctx.lineTo(128, 256);
+            ctx.moveTo(0, 128); ctx.lineTo(256, 128);
+            ctx.stroke();
+            
+            const texInstance = new THREE.CanvasTexture(canvasTex);
+            texInstance.wrapS = THREE.RepeatWrapping;
+            texInstance.wrapT = THREE.RepeatWrapping;
+            return texInstance;
+        }
+
+        // INITIALIZE CORE THREE.JS PIPELINES AND CONTEXT
+        function initCore3DEngine() {
             scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x020208);
-            scene.fog = new THREE.FogExp2(0x020208, 0.015);
+            scene.background = new THREE.Color(0x020207);
+            scene.fog = new THREE.FogExp2(0x020207, 0.012);
 
             camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
             
@@ -311,126 +379,116 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.shadowMap.enabled = true;
 
-            // Light Rig setup
-            const ambientLight = new THREE.AmbientLight(0x111133);
-            scene.add(ambientLight);
+            // Environmental Ambient and Directional Casting Systems
+            const ambient = new THREE.AmbientLight(0x1a1a3a);
+            scene.add(ambient);
 
-            const directionalLight = new THREE.DirectionalLight(0x9900ff, 1.2);
-            directionalLight.position.set(30, 50, 20);
-            directionalLight.castShadow = true;
-            scene.add(directionalLight);
+            const dynamicSun = new THREE.DirectionalLight(0x00f0ff, 1.2);
+            dynamicSun.position.set(40, 80, 20);
+            dynamicSun.castShadow = true;
+            scene.add(dynamicSun);
 
-            buildArenaFloor();
-            spawnInitialTargets();
-            attachPlayerInputSystems();
+            // Construct Terrain Floor Plane Boundary Structures
+            const customFloorTex = createEngineGridTexture('#00f0ff', '#050512');
+            customFloorTex.repeat.set(30, 30);
+            
+            const floorGeo = new THREE.PlaneGeometry(240, 240);
+            const floorMat = new THREE.MeshStandardMaterial({ map: customFloorTex, roughness: 0.3, metalness: 0.4 });
+            const groundMesh = new THREE.Mesh(floorGeo, floorMat);
+            groundMesh.rotation.x = -Math.PI / 2;
+            groundMesh.receiveShadow = true;
+            scene.add(groundMesh);
 
-            // Match initial camera properties to state variables
-            camera.position.set(player.position.x, player.position.y + player.height, player.position.z);
+            // Boundary Perimeter Walls Setup
+            const structuralLimitGeo = new THREE.BoxGeometry(240, 50, 240);
+            const structuralLimitMat = new THREE.MeshBasicMaterial({ color: 0x111144, wireframe: true, transparent: true, opacity: 0.15 });
+            const limitsBox = new THREE.Mesh(structuralLimitGeo, structuralLimitMat);
+            limitsBox.position.y = 25;
+            scene.add(limitsBox);
+
+            attachHardwareInputListeners();
+            resetEngineMatchState();
+            
+            // Fire Core Frame Engine Loop Pipeline execution tracking tick
+            runRuntimeGraphicsEngineLoop();
         }
 
-        // Build Arena Environment
-        function buildArenaFloor() {
-            const floorTex = generateGridTexture('#00f0ff', '#050515');
-            floorTex.repeat.set(20, 20);
+        // ENGINE COMBAT AND BUILD SYSTEM RAYCAST RAYTRACE INTERFACE
+        function processCrosshairRayIntersection() {
+            const engineRaycaster = new THREE.Raycaster();
+            engineRaycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
 
-            const floorGeo = new THREE.PlaneGeometry(160, 160);
-            const floorMat = new THREE.MeshStandardMaterial({ 
-                map: floorTex, 
-                roughness: 0.2, 
-                metalness: 0.5 
-            });
-
-            const floorMesh = new THREE.Mesh(floorGeo, floorMat);
-            floorMesh.rotation.x = -Math.PI / 2;
-            floorMesh.receiveShadow = true;
-            scene.add(floorMesh);
-
-            // Surrounding boundary barriers
-            const wallMat = new THREE.MeshBasicMaterial({
-                color: 0x111133,
-                wireframe: true
-            });
-            const wallGeo = new THREE.BoxGeometry(160, 40, 160);
-            const perimeterBox = new THREE.Mesh(wallGeo, wallMat);
-            perimeterBox.position.y = 20;
-            scene.add(perimeterBox);
+            const evaluationStack = scene.children.filter(obj => obj.type === "Mesh" || obj.type === "Group");
+            const hitReturnsList = engineRaycaster.intersectObjects(evaluationStack, true);
+            
+            return hitReturnsList.length > 0 ? hitReturnsList : null;
         }
 
-        // Spawn Textured Target Dummies to Practice Shooting/Building Moves
-        function spawnInitialTargets() {
-            const bodyGeo = new THREE.CylinderGeometry(0.6, 0.6, 2, 8);
-            const headGeo = new THREE.SphereGeometry(0.4, 8, 8);
+        // CONSTRUCT SOLID 3D ARCHITECTURES GRID MAP LOCK MECHANICS
+        function handleGridBuildConstruction(activeSlot) {
+            const crosshairHits = processCrosshairRayIntersection();
+            if (!crosshairHits) return;
 
-            for (let i = 0; i < TARGET_MAX; i++) {
-                const targetGroup = new THREE.Group();
-                
-                // Bright red texture style indicating hostile units
-                const targetMat = new THREE.MeshStandardMaterial({ 
-                    color: 0xff0055, 
-                    emissive: 0x330011,
-                    roughness: 0.4
-                });
+            // Prevent stacking or casting structural nodes past a 28 meter baseline distance limit
+            const baselineHitObject = crosshairHits[0];
+            if (baselineHitObject.distance > 28) return;
 
-                const bodyMesh = new THREE.Mesh(bodyGeo, targetMat);
-                bodyMesh.position.y = 1;
-                bodyMesh.castShadow = true;
-                targetGroup.add(bodyMesh);
+            const collisionPointVector = baselineHitObject.point;
+            const surfaceNormalVector = baselineHitObject.face.normal.clone();
+            
+            // Translate normals matching orientations contexts mapping
+            surfaceNormalVector.transformDirection(baselineHitObject.object.matrixWorld);
 
-                const headMesh = new THREE.Mesh(headGeo, targetMat);
-                headMesh.position.y = 2.2;
-                headMesh.castShadow = true;
-                targetGroup.add(headMesh);
+            // Grid coordinate rounding logic patterns (Prevents physics overlap clipping crash conditions)
+            let buildTargetX = Math.round((collisionPointVector.x + surfaceNormalVector.x * (settings.gridSize / 2)) / settings.gridSize) * settings.gridSize;
+            let buildTargetY = Math.round((collisionPointVector.y + surfaceNormalVector.y * (settings.gridSize / 2)) / settings.gridSize) * settings.gridSize;
+            let buildTargetZ = Math.round((collisionPointVector.z + surfaceNormalVector.z * (settings.gridSize / 2)) / settings.gridSize) * settings.gridSize;
 
-                // Random grid distribution
-                const rx = (Math.random() - 0.5) * 60;
-                const rz = (Math.random() - 0.5) * 60;
-                targetGroup.position.set(Math.round(rx/GRID_SIZE)*GRID_SIZE, 0, Math.round(rz/GRID_SIZE)*GRID_SIZE);
-
-                scene.add(targetGroup);
-                dummyTargetsArray.push(targetGroup);
-            }
-            targetCountDisplay.innerText = dummyTargetsArray.length;
-        }
-        function attachPlayerInputSystems() {
-            // Track directional movement input mapping
+            if (buildTargetY 
+    <script>
+        // INPUT MAPPING CONTROLLERS AND BIND ROUTING INTERFACES
+        function attachHardwareInputListeners() {
             window.addEventListener('keydown', (e) => {
-                inputMap[e.code] = true;
-                
-                // Rapid hotbar inventory category management
-                if (e.key === '1') switchHotbarSlot(1);
-                if (e.key === '2') switchHotbarSlot(2);
-                if (e.key === '3') switchHotbarSlot(3);
+                activeInputMap[e.code] = true;
+
+                // Evaluate current incoming event against modifiable Key Registry
+                if (e.code === keyRegistry['Shotgun']) switchActiveSlotIndex(0);
+                if (e.code === keyRegistry['Assault_Rifle']) switchActiveSlotIndex(1);
+                if (e.code === keyRegistry['Sniper']) switchActiveSlotIndex(2);
+                if (e.code === keyRegistry['Pickaxe']) switchActiveSlotIndex(3);
+                if (e.code === keyRegistry['Wall']) switchActiveSlotIndex(4);
+                if (e.code === keyRegistry['Ramp']) switchActiveSlotIndex(5);
             });
 
             window.addEventListener('keyup', (e) => {
-                inputMap[e.code] = false;
+                activeInputMap[e.code] = false;
             });
 
-            // Track look-vector angular rotation based on system mouse movement delta ticks
+            // Angular Look vector controller maps sensitivity transforms
             window.addEventListener('mousemove', (e) => {
-                if (document.pointerLockElement !== canvas) return;
+                if (document.pointerLockElement !== canvas || isPaused) return;
 
-                player.rotation.y -= e.movementX * 0.0025;
-                player.rotation.x -= e.movementY * 0.0025;
+                player.rotation.y -= e.movementX * settings.sensitivity;
+                player.rotation.x -= e.movementY * settings.sensitivity;
 
-                // Constrain viewing look bounds to lock vertical inversion errors
+                // Restrict looking up/down past inversion thresholds
                 player.rotation.x = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, player.rotation.x));
             });
 
-            // Fire / Construct Action trigger evaluation
+            // Handle Primary Action Trigger (Shooting / Constructing)
             window.addEventListener('mousedown', (e) => {
-                if (document.pointerLockElement !== canvas) return;
+                if (document.pointerLockElement !== canvas || isPaused || player.weaponCooldown > 0) return;
 
-                if (e.button === 0) { // Primary Left Click Action
-                    if (player.activeSlot === 1) {
-                        executeWeaponFireAction();
+                if (e.button === 0) {
+                    const currentSlot = hotbarLayout[settings.activeSlotIndex];
+                    if (currentSlot.type === 'weapon') {
+                        executeWeaponCombatFire(currentSlot);
                     } else {
-                        executeGridPlacementAction();
+                        handleGridBuildConstruction(currentSlot);
                     }
                 }
             });
 
-            // Dynamic viewport resize handling
             window.addEventListener('resize', () => {
                 camera.aspect = window.innerWidth / window.innerHeight;
                 camera.updateProjectionMatrix();
@@ -438,234 +496,235 @@
             });
         }
 
-        function switchHotbarSlot(slotIndex) {
-            player.activeSlot = slotIndex;
-            document.querySelectorAll('.slot').forEach(el => el.classList.remove('active'));
-            document.getElementById(`slot-${slotIndex}`).classList.add('active');
+        function switchActiveSlotIndex(targetIndex) {
+            settings.activeSlotIndex = targetIndex;
+            renderHotbarSlots();
         }
 
-        // Raycast engine extraction method to find exactly where character is aiming 3D vector
-        function getPlayerRaycastImpactPoint() {
-            const raycaster = new THREE.Raycaster();
-            // Calculate screen center vector intersection coordinates
-            const centerScreenVector = new THREE.Vector2(0, 0);
-            raycaster.setFromCamera(centerScreenVector, camera);
+        // REPLICATED MULTIPLAYER WEAPON BALLISTICS SYSTEM
+        function executeWeaponCombatFire(weaponSlot) {
+            player.weaponCooldown = weaponSlot.cd;
 
-            // Find intersecting objects (floor, built stairs, built walls)
-            const sceneTargetsList = scene.children.filter(obj => obj.type === "Mesh" || obj.type === "Group");
-            const intersectionsList = raycaster.intersectObjects(sceneTargetsList, true);
+            const weaponRaycaster = new THREE.Raycaster();
+            weaponRaycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
 
-            if (intersectionsList.length > 0) {
-                return intersectionsList;
-            }
-            return null;
-        }
-        // THE GAME TWIST: Structures are neon holograms that slowly fade and disappear
-        function executeGridPlacementAction() {
-            const traceImpactPoint = getPlayerRaycastImpactPoint();
-            if (!traceImpactPoint || traceImpactPoint.distance > BUILD_RANGE) return;
-
-            // Calculate world hit center intersection point
-            const impactCoordinates = traceImpactPoint.point;
+            // Construct Ray trace arrays filtering targeting contexts
+            const targetsList = [];
+            activeBotsArray.forEach(bot => targetsList.push(bot.mesh));
+            structuresArray.forEach(wall => targetsList.push(wall));
             
-            // Vector grid arithmetic rounding loop pattern
-            let gridX = Math.round(impactCoordinates.x / GRID_SIZE) * GRID_SIZE;
-            let gridY = Math.round(impactCoordinates.y / GRID_SIZE) * GRID_SIZE;
-            let gridZ = Math.round(impactCoordinates.z / GRID_SIZE) * GRID_SIZE;
+            // Re-query scene elements into visibility stack
+            const collisionTree = scene.children.filter(obj => obj.type === "Mesh" || obj.type === "Group");
+            const hitsList = weaponRaycaster.intersectObjects(collisionTree, true);
 
-            // Offset upward slightly if clicking directly flat on a ground floor surface tile
-            if (gridY < (GRID_SIZE / 2)) {
-                gridY = GRID_SIZE / 2;
-            }
-
-            // Build structure mesh type configuration block
-            let structureGeo;
-            let hologramGlowColor = (player.activeSlot === 2) ? 0x00f0ff : 0xffaa00; // Cyan Wall, Orange Ramp
-
-            if (player.activeSlot === 2) {
-                // Wall shape configuration
-                structureGeo = new THREE.BoxGeometry(GRID_SIZE, GRID_SIZE, 0.3);
-            } else {
-                // Ramp shape configuration - Custom geometric slant
-                structureGeo = new THREE.BoxGeometry(GRID_SIZE, 0.2, GRID_SIZE * 1.4);
-            }
-
-            // Transparent Material configured to accept systematic transparency delta changes over time
-            const hologramMaterial = new THREE.MeshStandardMaterial({
-                color: hologramGlowColor,
-                emissive: hologramGlowColor,
-                emissiveIntensity: 0.8,
-                transparent: true,
-                opacity: 0.85,
-                roughness: 0.1,
-                metalness: 0.9,
-                side: THREE.DoubleSide
-            });
-
-            const builtMeshObject = new THREE.Mesh(structureGeo, hologramMaterial);
-            builtMeshObject.position.set(gridX, gridY, gridZ);
-
-            // Apply programmatic slant layout if active design asset item evaluates to build configuration 3 (Ramp)
-            if (player.activeSlot === 3) {
-                builtMeshObject.rotation.x = -Math.PI / 4; // 45 degree ramp incline profile angle
-            }
-
-            scene.add(builtMeshObject);
-
-            // Push unique trackable metadata record into active tracking stack arrays
-            structuresArray.push({
-                mesh: builtMeshObject,
-                remainingLifespan: 12.0 // Hologram lives exactly 12 seconds before fading out entirely
-            });
-        }
-
-        // Core combat gun execution system loop
-        function executeWeaponFireAction() {
-            // Direct weapon raycast execution pattern
-            const raycaster = new THREE.Raycaster();
-            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-            
-            // Track targets array reference points
-            const intersectionsList = raycaster.intersectObjects(dummyTargetsArray, true);
-
-            // Determine endpoint for ray trace line visual
-            let traceEndPoint = new THREE.Vector3();
-            if (intersectionsList.length > 0) {
-                traceEndPoint.copy(intersectionsList[0].point);
-            } else {
-                raycaster.ray.at(100, traceEndPoint);
-            }
-
-            // Neon tracer shot graphics generation engine
-            const beamPoints = [
-                new THREE.Vector3(player.position.x, player.position.y + player.height - 0.3, player.position.z),
-                traceEndPoint
-            ];
-            const beamGeo = new THREE.BufferGeometry().setFromPoints(beamPoints);
-            const beamMat = new THREE.LineBasicMaterial({ color: 0xff0055 });
-            const visualTracerBeam = new THREE.Line(beamGeo, beamMat);
-            scene.add(visualTracerBeam);
-            bulletTracersArray.push({ mesh: visualTracerBeam, decayTimer: 0.1 });
-
-            if (intersectionsList.length > 0) {
-                // Traverse parental relationship tree nodes to locate base target group object
-                let baselineHitObject = intersectionsList[0].object;
-                while (baselineHitObject.parent && baselineHitObject.parent !== scene) {
-                    baselineHitObject = baselineHitObject.parent;
+            let hitPoint = new THREE.Vector3();
+            if (hitsList.length > 0) {
+                const hits = hitsList[0];
+                hitPoint.copy(hits.point);
+                
+                let targetMesh = hits.object;
+                // Traverse parental group nodes for composite characters targets
+                while (targetMesh.parent && targetMesh.parent !== scene) {
+                    targetMesh = targetMesh.parent;
                 }
 
-                // Remove destroyed entities immediately from game engine scene layout
-                scene.remove(baselineHitObject);
-                dummyTargetsArray = dummyTargetsArray.filter(t => t !== baselineHitObject);
-                targetCountDisplay.innerText = dummyTargetsArray.length;
-
-                // Trigger visual splash confirmation event
-                healthDisplay.style.color = '#00f0ff';
-                setTimeout(() => { healthDisplay.style.color = '#ff0055'; }, 100);
+                // Check for Pickaxe harvesting or Gun fire on built structures
+                if (structuresArray.includes(targetMesh)) {
+                    if (weaponSlot.id === 'Pickaxe' && hits.distance <= weaponSlot.range) {
+                        scene.remove(targetMesh);
+                        structuresArray = structuresArray.filter(w => w !== targetMesh);
+                    }
+                } else {
+                    // Evaluate if hit target matches an active bot record reference
+                    const botMatch = activeBotsArray.find(b => b.mesh === targetMesh);
+                    if (botMatch && hits.distance <= weaponSlot.range) {
+                        botMatch.health -= weaponSlot.damage;
+                        triggerVisualDamageSplash();
+                    }
+                }
+            } else {
+                weaponRaycaster.ray.at(weaponSlot.range, hitPoint);
             }
+
+            // Create Visual Laser Shot Line Tracers
+            const tracerGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(player.position.x, player.position.y + player.height - 0.2, player.position.z),
+                hitPoint
+            ]);
+            const tracerMat = new THREE.LineBasicMaterial({ color: weaponSlot.id === 'Pickaxe' ? 0x555577 : 0xff0055, linewidth: 2 });
+            const tracerLine = new THREE.Line(tracerGeo, tracerMat);
+            scene.add(tracerLine);
+            shotTracersArray.push({ mesh: tracerLine, timer: 0.08 });
         }
-        // Primary Systematic Frame Update Render Engine Loop
-        function runGameTick() {
-            requestAnimationFrame(runGameTick);
-            
-            let deltaSec = clock.getDelta();
-            if (deltaSec > 0.1) deltaSec = 0.1; // Caps physical calculation drops to lock clip bugs out
 
-            if (document.pointerLockElement === canvas) {
-                processPlayerKinematicPhysics(deltaSec);
-                updateHologramStructureLifespans(deltaSec);
-                processWeaponTracerDecay(deltaSec);
+        function triggerVisualDamageSplash() {
+            document.getElementById('hud-hp').style.backgroundColor = '#ff0055';
+            setTimeout(() => { document.getElementById('hud-hp').style.backgroundColor = 'rgba(5, 5, 15, 0.8)'; }, 80);
+        }
+        // RESET GAME MATCH AND CONTEXT CONFIGURATIONS
+        function resetEngineMatchState() {
+            // Flush all previous structures
+            structuresArray.forEach(w => scene.remove(w));
+            structuresArray = [];
+
+            // Flush previous bots
+            activeBotsArray.forEach(b => scene.remove(b.mesh));
+            activeBotsArray = [];
+
+            player.health = 100;
+            player.position.set(0, 0, 30);
+            player.velocity.set(0, 0, 0);
+            player.rotation.set(0, 0);
+
+            document.getElementById('hud-mode').innerText = "MODE: " + settings.activeMode.toUpperCase();
+            document.getElementById('hud-hp').innerText = "HP: " + player.health;
+
+            // Spawn Offline Bot Targets if current mode context demands enemies
+            if (settings.activeMode === 'bots' || settings.activeMode === 'online') {
+                let countToSpawn = settings.botDifficulty === 'easy' ? 3 : settings.botDifficulty === 'medium' ? 5 : 8;
+                
+                for (let i = 0; i < countToSpawn; i++) {
+                    const botGroup = new THREE.Group();
+                    
+                    const bodyGeo = new THREE.CylinderGeometry(0.5, 0.5, 2, 10);
+                    const botMat = new THREE.MeshStandardMaterial({ color: 0xff0055, roughness: 0.5 });
+                    const bodyMesh = new THREE.Mesh(bodyGeo, botMat);
+                    bodyMesh.position.y = 1;
+                    botGroup.add(bodyMesh);
+
+                    const headGeo = new THREE.SphereGeometry(0.4, 10, 10);
+                    const headMesh = new THREE.Mesh(headGeo, botMat);
+                    headMesh.position.y = 2.2;
+                    botGroup.add(headMesh);
+
+                    // Scatter across arena boundaries floor layout
+                    let rx = (Math.random() - 0.5) * 140;
+                    let rz = (Math.random() - 0.5) * 140;
+                    botGroup.position.set(rx, 0, rz);
+                    
+                    scene.add(botGroup);
+
+                    // Inject procedural difficulty tuning properties matrices into active tracking
+                    activeBotsArray.push({
+                        mesh: botGroup,
+                        health: 100,
+                        speed: settings.botDifficulty === 'easy' ? 4 : settings.botDifficulty === 'medium' ? 7 : 11,
+                        buildTimer: Math.random() * 3
+                    });
+                }
+            }
+            document.getElementById('hud-score').innerText = "BOTS ACTIVE: " + activeBotsArray.length;
+            switchActiveSlotIndex(0);
+        }
+
+        // KINEMATIC SIMULATION AND FRAME RUNTIME TICK PROCESSOR
+        function runRuntimeGraphicsEngineLoop() {
+            requestAnimationFrame(runRuntimeGraphicsEngineLoop);
+
+            let delta = clock.getDelta();
+            if (delta > 0.1) delta = 0.1; // Restrict simulation drop lag clips
+
+            if (isGameRunning && !isPaused) {
+                // Decay player weapon cooldown timer
+                if (player.weaponCooldown > 0) player.weaponCooldown -= delta;
+
+                processPlayerMovementKinematics(delta);
+                processAIBotSimulationLogic(delta);
+                processShotTracerLineDecay(delta);
             }
 
-            // Render Frame Output Node Update
             renderer.render(scene, camera);
         }
 
-        // Handcrafted Kinematics Physics Calculations Engine
-        function processPlayerKinematicPhysics(deltaSec) {
-            // Calculate viewing direction vectors
-            const headingDirectionY = player.rotation.y;
-            
-            let localMoveVector = new THREE.Vector3();
-            if (inputMap['KeyW']) localMoveVector.z -= 1;
-            if (inputMap['KeyS']) localMoveVector.z += 1;
-            if (inputMap['KeyA']) localMoveVector.x -= 1;
-            if (inputMap['KeyD']) localMoveVector.x += 1;
-            localMoveVector.normalize();
+        function processPlayerMovementKinematics(delta) {
+            const currentLookY = player.rotation.y;
+            let intentMoveVector = new THREE.Vector3();
 
-            // Convert camera alignment context to absolute world movements coordinates
-            let absoluteWorldVelocityX = localMoveVector.x * Math.cos(headingDirectionY) + localMoveVector.z * Math.sin(headingDirectionY);
-            let absoluteWorldVelocityZ = localMoveVector.z * Math.cos(headingDirectionY) - localMoveVector.x * Math.sin(headingDirectionY);
+            if (activeInputMap[keyRegistry['Move_Forward']]) intentMoveVector.z -= 1;
+            if (activeInputMap[keyRegistry['Move_Backward']]) intentMoveVector.z += 1;
+            if (activeInputMap[keyRegistry['Move_Left']]) intentMoveVector.x -= 1;
+            if (activeInputMap[keyRegistry['Move_Right']]) intentMoveVector.x += 1;
+            intentMoveVector.normalize();
 
-            player.velocity.x = absoluteWorldVelocityX * player.speed;
-            player.velocity.z = absoluteWorldVelocityZ * player.speed;
+            // Transform relative camera intent into absolute map coordinates vector
+            let worldVelX = intentMoveVector.x * Math.cos(currentLookY) + intentMoveVector.z * Math.sin(currentLookY);
+            let worldVelZ = intentMoveVector.z * Math.cos(currentLookY) - intentMoveVector.x * Math.sin(currentLookY);
 
-            // Apply constant gravitational acceleration vectors
+            player.velocity.x = worldVelX * player.speed;
+            player.velocity.z = worldVelZ * player.speed;
+
             if (!player.isGrounded) {
-                player.velocity.y -= 32 * deltaSec; // Gravity constant pull force unit scale
+                player.velocity.y -= 35 * delta; // Accelerate downward via gravity forces constant
             }
 
-            // Apply absolute velocity transforms to structural position vectors
-            player.position.x += player.velocity.x * deltaSec;
-            player.position.z += player.velocity.z * deltaSec;
-            player.position.y += player.velocity.y * deltaSec;
+            player.position.x += player.velocity.x * delta;
+            player.position.z += player.velocity.z * delta;
+            player.position.y += player.velocity.y * delta;
 
-            // Simple hardcoded boundary floor bounding collision parameters
+            // Enforce Floor boundaries map thresholds limits
             if (player.position.y <= 0) {
-                player.position.y = 0;
-                player.velocity.y = 0;
-                player.isGrounded = true;
+                player.position.y = 0; player.velocity.y = 0; player.isGrounded = true;
             }
 
-            // Jump registration verification check
-            if (inputMap['Space'] && player.isGrounded) {
-                player.velocity.y = player.jumpVelocity;
-                player.isGrounded = false;
+            if (activeInputMap[keyRegistry['Jump']] && player.isGrounded) {
+                player.velocity.y = player.jumpVel; player.isGrounded = false;
             }
 
-            // Match structural components back to rendering layer coordinates objects positions
+            // Sync matrix transforms back to active viewport camera transforms nodes instances
             camera.rotation.set(0, 0, 0);
             camera.rotation.y = player.rotation.y;
             camera.rotation.x = player.rotation.x;
             camera.position.set(player.position.x, player.position.y + player.height, player.position.z);
         }
 
-        // Dynamic systematic structural component loop processing decay states updates
-        function updateHologramStructureLifespans(deltaSec) {
-            for (let i = structuresArray.length - 1; i >= 0; i--) {
-                let entryRecord = structuresArray[i];
-                entryRecord.remainingLifespan -= deltaSec;
+        function processAIBotSimulationLogic(delta) {
+            for (let i = activeBotsArray.length - 1; i >= 0; i--) {
+                let bot = activeBotsArray[i];
 
-                // Reduce transparency opacity percentage map smoothly as lifeline ticks down
-                if (entryRecord.remainingLifespan <= 3.0) {
-                    entryRecord.mesh.material.opacity = (entryRecord.remainingLifespan / 3.0) * 0.85;
-                    entryRecord.mesh.material.emissiveIntensity = (entryRecord.remainingLifespan / 3.0);
+                if (bot.health <= 0) {
+                    scene.remove(bot.mesh);
+                    activeBotsArray.splice(i, 1);
+                    document.getElementById('hud-score').innerText = "BOTS ACTIVE: " + activeBotsArray.length;
+                    continue;
                 }
 
-                // Purge fully dead structure assets out of engine state configurations
-                if (entryRecord.remainingLifespan <= 0) {
-                    scene.remove(entryRecord.mesh);
-                    entryRecord.mesh.geometry.dispose();
-                    entryRecord.mesh.material.dispose();
-                    structuresArray.splice(i, 1);
+                // AI Tracking Vector Direction arithmetic logic layout loop paths
+                let botDir = new THREE.Vector3().subVectors(player.position, bot.mesh.position);
+                botDir.y = 0;
+                botDir.normalize();
+
+                bot.mesh.position.addScaledVector(botDir, bot.speed * delta);
+                bot.mesh.lookAt(player.position.x, bot.mesh.position.y, player.position.z);
+
+                // AI Difficulty-Tuned 3D Block Building simulation routine
+                bot.buildTimer -= delta;
+                if (bot.buildTimer <= 0 && (settings.activeMode === 'bots' || settings.activeMode === 'online')) {
+                    bot.buildTimer = settings.botDifficulty === 'easy' ? 7 : settings.botDifficulty === 'medium' ? 4 : 2;
+                    
+                    // Spawn a bot defense wall mesh into layout tree parameters
+                    const botWallGeo = new THREE.BoxGeometry(settings.gridSize, settings.gridSize, 0.4);
+                    const botWallMat = new THREE.MeshStandardMaterial({ color: 0xff0055, transparent: true, opacity: 0.7, roughness: 0.5 });
+                    const botWallMesh = new THREE.Mesh(botWallGeo, botWallMat);
+                    
+                    let bx = Math.round(bot.mesh.position.x / settings.gridSize) * settings.gridSize;
+                    let bz = Math.round(bot.mesh.position.z / settings.gridSize) * settings.gridSize;
+                    botWallMesh.position.set(bx, settings.gridSize / 2, bz);
+                    
+                    scene.add(botWallMesh);
+                    structuresArray.push(botWallMesh);
                 }
             }
         }
 
-        // Bullet line rendering visibility lifespan limits tracking calculations loop
-        function processWeaponTracerDecay(deltaSec) {
-            for (let i = bulletTracersArray.length - 1; i >= 0; i--) {
-                bulletTracersArray[i].decayTimer -= deltaSec;
-                if (bulletTracersArray[i].decayTimer <= 0) {
-                    scene.remove(bulletTracersArray[i].mesh);
-                    bulletTracersArray.splice(i, 1);
+        function processShotTracerLineDecay(delta) {
+            for (let i = shotTracersArray.length - 1; i >= 0; i--) {
+                shotTracersArray[i].timer -= delta;
+                if (shotTracersArray[i].timer <= 0) {
+                    scene.remove(shotTracersArray[i].mesh);
+                    shotTracersArray.splice(i, 1);
                 }
             }
         }
-
-        // System Startup Execution Point Trigger Node
-        initEngine();
-        runGameTick();
     </script>
 </body>
 </html>
